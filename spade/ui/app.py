@@ -23,7 +23,7 @@ class SPADEApp(tk.Tk):
         self.create_layout()
         self.show_setup()
         self.protocol("WM_DELETE_WINDOW", self.close_application)
-        self.after(800, self.start_recording)
+        #self.after(800, self.start_recording)
         self.after(1000, self.update_printer_status)
         self.after(1000, self.update_camera_status)
         self.after(1100, self.update_live_camera_preview)

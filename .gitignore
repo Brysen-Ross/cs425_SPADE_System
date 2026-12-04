@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 .env
+/spade.local.toml
+.vscode/
+SPADE_UI_Recordings/
+.DS_Store

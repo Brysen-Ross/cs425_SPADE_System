@@ -1,3 +1,4 @@
+# Mock printer implementation for testing purposes. Does not connect to Moonraker or any real printer
 from dataclasses import dataclass
 
 @dataclass
@@ -15,6 +16,10 @@ class MockPrinter:
     def connect(self):
         self.connected = True
         return True
+    
+    def disconnect(self):
+        self.connected = False
+        return True
 
     def get_status(self):
         return PrinterStatus(
@@ -22,6 +27,5 @@ class MockPrinter:
             state="Printing" if self.connected else "Offline",
             progress=0.32 if self.connected else 0.0,
             nozzle_temperature=200.0 if self.connected else 0.0,
-            bed_temperature=60.0 if self.connected else 0.0
-        )
+            bed_temperature=60.0 if self.connected else 0.0)
     

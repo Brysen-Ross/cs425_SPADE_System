@@ -8,6 +8,7 @@ from spade.monitoring.api import Monitor, Preview
 class SPADEApp(tk.Tk):
     def __init__(self, printer, monitor: Monitor):
         super().__init__()
+        self.tk.call('tk', 'scaling', 1.5)
         self.printer = printer
         self.monitor = monitor
         self.printer_connected = False
@@ -15,14 +16,14 @@ class SPADEApp(tk.Tk):
         self.recorder = None
         self.recordings_folder = Path.home() / "Documents" / "SPADE_UI_Recordings"
         self.title("SPADE Application")
-        self.geometry("1050x600")
+        self.geometry("2363x1350")
         self.resizable(True,True)
         self.configure(bg="#F3F4F6")
         self.create_header()
         self.create_layout()
         self.show_setup()
         self.protocol("WM_DELETE_WINDOW", self.close_application)
-        self.after(800, self.start_recording)
+        #self.after(800, self.start_recording)
         self.after(1000, self.update_printer_status)
         self.after(1000, self.update_camera_status)
         self.after(1100, self.update_live_camera_preview)

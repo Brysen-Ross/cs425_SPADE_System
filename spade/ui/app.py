@@ -78,7 +78,7 @@ class SPADEApp(tk.Tk):
         self.setup_view.update_connection_warning(self.printer_connected, self.camera_connected)
 
     def update_printer_status(self):
-        if not self.monitor.analysis_enabled:
+        if self.monitor.is_live_camera:
             status = self.printer.get_status()
             self.printer_connected = status.connected
             self.status_panel.update_printer_status(self.printer_connected)
@@ -88,7 +88,7 @@ class SPADEApp(tk.Tk):
         self.after(3000, self.update_printer_status)
 
     def update_camera_status(self):
-        if not self.monitor.analysis_enabled:
+        if self.monitor.is_live_camera:
             if not self.monitor.connected:
                 self.monitor.connect()
             self.camera_connected = self.monitor.connected
@@ -105,10 +105,8 @@ class SPADEApp(tk.Tk):
             preview = Preview()
         self.status_panel.update_camera_preview(preview)
 
-        if self.monitor.paused:
-            self.resume_video_button.config(
-                state="normal",
-                text="Resume Video")
+        if preview.analysis is not None and preview.analysis.detections:
+            self.resume_video_button.config(state="disabled")
             self.status_panel.system_monitoring_status.config(
                 text="● Failure Detected",
                 fg="#DC2626")

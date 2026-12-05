@@ -22,7 +22,11 @@ class Monitor:
 
     @property
     def analysis_enabled(self) -> bool:
-        return self._source is self._recorded_source
+        return self._source is self._live_source  
+       
+    @property
+    def is_live_camera(self) -> bool:
+        return self._source is self._live_source
 
     def connect(self) -> bool:
         return self._source.connect()
@@ -55,6 +59,8 @@ class Monitor:
 
         try:
             analysis = analyze(frame, self._detector)
+            #test print to see if analysis is working on live camera
+            print(f"Frame {self._frame_number} | Detections: {len(analysis.detections)} | Inference: {analysis.inference_ms:.1f} ms")
         except AnalysisError as error:
             print("SPADE: Analysis unavailable:", error)
             self._preview = Preview(frame=frame, error="Analysis unavailable")
@@ -63,14 +69,19 @@ class Monitor:
         self._preview = Preview(frame, analysis)
         if analysis.detections:
             confidence = max(d.confidence for d in analysis.detections)
+            '''
             video_time = self._frame_number / self._source.fps
             print(
                 f"Detection at {video_time:.2f}s | Confidence: {confidence:.1%} | "
                 f"Inference: {analysis.inference_ms:.1f} ms"
             )
+            '''
+            print(f"SPADE: Failure detected | Confidence: {confidence:.1%} | Inference: {analysis.inference_ms:.1f} ms")
+            '''
             if self._frame_number >= self._cooldown_until_frame:
                 self.paused = True
                 print("SPADE: Failure detected - video paused.")
+            '''
         return self._preview
 
     def resume(self) -> None:

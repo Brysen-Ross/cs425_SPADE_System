@@ -3,8 +3,7 @@ from pathlib import Path
 from spade.ui.status_panel import StatusPanel
 from spade.ui.setup_view import SetupView
 from spade.ui.recorder import WindowRecorder
-from spade.monitoring.api import Monitor, Preview
-from tkinter import messagebox
+from spade.monitoring.api import Monitor
 from concurrent.futures import ThreadPoolExecutor 
 
 class SPADEApp(tk.Tk):
@@ -65,9 +64,6 @@ class SPADEApp(tk.Tk):
         self.sidebar_help_button = tk.Button(self.sidebar, text="Help", font=("Arial", 14, "bold")) 
         self.sidebar_help_button.pack(pady=10, padx=10, fill="x")
 
-        self.resume_video_button = tk.Button(self.sidebar, text="Resume Video", font=("Arial", 12, "bold"), bg="#0080FE", fg="white", command=self.monitor.resume, state="disabled")
-        self.resume_video_button.pack(pady=20, padx=10, fill="x")
-
         self.home_printer_button = tk.Button(self.sidebar, text="Home Printer", font=("Arial", 14, "bold"), command=self.printer.home_printer)
         self.home_printer_button.pack(pady=10, padx=10, fill="x")
 
@@ -86,7 +82,7 @@ class SPADEApp(tk.Tk):
         self.main_content = tk.Frame(body, bg="#FFFFFF", highlightbackground="#D1D5DB", highlightthickness=1)
         self.main_content.grid(row=0, column=1, sticky="nsew")
 
-        self.status_panel = StatusPanel(body, on_live_camera=self.switch_to_live_camera, on_recorded_video=self.switch_to_recorded_video)
+        self.status_panel = StatusPanel(body)
         self.status_panel.grid(row=0, column=2, sticky="nsew")
 
     def clear_main_content_frame(self):
@@ -105,14 +101,12 @@ class SPADEApp(tk.Tk):
         if self.printer_future is not None and self.printer_future.done():
             try:
                 status = self.printer_future.result()
-                print(f"Printer state: {status.state}")
-                if self.monitor.is_live_camera:
-                    self.printer_connected = status.connected
-                    self.printer_printing = status.connected and status.state.lower() == "printing"
+                #print(f"Printer state: {status.state}")
+                self.printer_connected = status.connected
+                self.printer_printing = status.connected and status.state.lower() == "printing"
                 if self.failure_active and status.connected:
                     if status.state.lower() == "paused":
                         self.failure_paused_confirmed = True
-
                     elif self.failure_paused_confirmed and status.state.lower() in ("printing", "cancelled", "standby", "busy"):
                         self.failure_active = False
                         self.failure_paused_confirmed = False
@@ -124,7 +118,7 @@ class SPADEApp(tk.Tk):
                 print(f"SPADE: Printer status unavailable: {error}")
             self.printer_future = None
 
-        if self.monitor.is_live_camera and self.printer_future is None:
+        if self.printer_future is None:
             self.printer_future = self.printer_executor.submit(self.printer.get_status)
 
         if hasattr(self, "setup_view") and self.setup_view.winfo_exists():
@@ -134,20 +128,12 @@ class SPADEApp(tk.Tk):
         self.after(3000, self.update_printer_status)
 
     def update_camera_status(self):
-        if self.monitor.is_live_camera:
-            if not self.monitor.connected:
-                self.monitor.connect()
-        else:
-            self.camera_connected = False
-
+        if not self.monitor.connected:
+            self.monitor.connect()
         self.status_panel.update_camera_status(self.camera_connected)
-
         if hasattr(self, "setup_view") and self.setup_view.winfo_exists():
             self.setup_view.update_camera_status(self.camera_connected)
-            self.setup_view.update_connection_warning(
-                self.printer_connected, self.camera_connected
-            )
-
+            self.setup_view.update_connection_warning(self.printer_connected, self.camera_connected)
         self.after(250, self.update_camera_status)
     
     def update_live_camera_preview(self):
@@ -157,22 +143,13 @@ class SPADEApp(tk.Tk):
                 print("SPADE: Pause request completed.")
             except Exception as error:
                 print(f"SPADE: Failed to pause print: {error}")
-
             self.pause_future = None
-
-        if self.monitor.connected or self.monitor.is_live_camera:
-            preview = self.monitor.read_preview()
-        else:
-            preview = Preview()
-
+        preview = self.monitor.read_preview()
         self.status_panel.update_camera_preview(preview)
-        if self.monitor.is_live_camera:
-            self.camera_connected = preview.frame is not None
-        if self.monitor.is_live_camera and self.monitor.fresh_analysis and preview.analysis is not None:
+        self.camera_connected = preview.frame is not None
+        if self.monitor.fresh_analysis and preview.analysis is not None:
             spaghetti_detected = any("spaghetti" in detection.label.lower() for detection in preview.analysis.detections)
-
             if spaghetti_detected:
-               # print(f"Connected: {self.printer_connected} | Printing: {self.printer_printing} | Pause sent: {self.failure_pause_sent} | Pause pending: {self.pause_future is not None}")
                 if not self.failure_active and not self.failure_pause_sent and self.printer_connected and self.pause_future is None:
                     self.failure_pause_sent = True
                     self.pause_future = self.printer_executor.submit(self.printer.pause_print)
@@ -182,18 +159,15 @@ class SPADEApp(tk.Tk):
                 self.failure_pause_sent = False
 
         if self.failure_active:
-            self.resume_video_button.config(state="disabled")
             self.status_panel.system_monitoring_status.config(
                 text="● Spaghetti Failure Detected",
                 fg="#DC2626")
         elif preview.error:
-            self.resume_video_button.config(state="disabled")
             self.status_panel.system_monitoring_status.config(
                 text="● Analysis Unavailable",
                 fg="#B7791F")
         else:
-            self.resume_video_button.config(state="disabled")
-            active = self.monitor.is_live_camera and self.printer_connected and self.monitor.connected
+            active = self.printer_connected and self.camera.connected
             self.status_panel.system_monitoring_status.config(
                 text="● Active" if active else "● Not Active",
                 fg="#16803C" if active else "#B7791F")
@@ -207,6 +181,7 @@ class SPADEApp(tk.Tk):
             "width": self.winfo_screenwidth(),
             "height": self.winfo_screenheight(),
         }
+    
     def start_recording(self):
         try:
             self.recorder = WindowRecorder(self.recordings_folder, fps=30)
@@ -229,19 +204,3 @@ class SPADEApp(tk.Tk):
             pass
         self.printer_executor.shutdown(wait=False, cancel_futures=True)
         self.destroy()
- 
-
-    def switch_to_recorded_video(self):
-        self.monitor.select_recorded_video()
-        self.status_panel.update_camera_preview(Preview())
-        self.status_panel.recorded_video_button.config(bg="white", fg="black")
-        self.status_panel.live_camera_button.config(bg="#0080FE")
-        self.status_panel.preview_livecam_title.config(text="Recorded Video")
-
-    def switch_to_live_camera(self):
-        self.monitor.select_live_camera()
-        self.status_panel.update_camera_preview(Preview())
-        self.status_panel.recorded_video_button.config(bg="#0080FE")
-        self.status_panel.live_camera_button.config(bg="white", fg="black")
-        self.status_panel.preview_livecam_title.config(text="Live Camera Feed")
-

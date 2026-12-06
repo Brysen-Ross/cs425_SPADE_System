@@ -1,6 +1,6 @@
 import torch
 
-from spade.acquisition.adapters import HttpSnapshotSource, VideoFileSource
+from spade.acquisition.adapters import HttpSnapshotSource
 from spade.config import parse_settings
 from spade.monitoring.api import Monitor
 from spade.moonraker import Moonraker
@@ -26,7 +26,6 @@ def main(argv=None) -> None:
         raise ValueError("model must be yolo or rfdetr")
     monitor = Monitor(
         live_source=HttpSnapshotSource(settings.camera_url),
-        recorded_source=VideoFileSource(settings.video_path),
         detector=detector,
     )
 

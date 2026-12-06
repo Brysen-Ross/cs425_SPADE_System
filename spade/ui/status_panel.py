@@ -4,10 +4,8 @@ from PIL import Image, ImageTk
 from spade.monitoring.api import Preview
 
 class StatusPanel(tk.Frame):
-    def __init__(self, parent, on_live_camera, on_recorded_video):
+    def __init__(self, parent):
         super().__init__(parent, bg="#FAFAFA", width=220)
-        self.on_live_camera = on_live_camera
-        self.on_recorded_video = on_recorded_video
         self.create_widgets()
 
     def create_widgets(self):
@@ -52,12 +50,6 @@ class StatusPanel(tk.Frame):
 
         self.preview_livecam_title = tk.Label(self.preview_livecam_header, text="Live Camera Feed", bg="#FFFFFF", fg="#1D344A", font=("Arial", 14, "bold"))
         self.preview_livecam_title.pack(side="left")
-
-        self.recorded_video_button = tk.Button(self.preview_livecam_header, text="Recorded Video", font=("Arial", 10, "bold"), bg="#0080FE", fg="white", command=self.on_recorded_video)
-        self.recorded_video_button.pack(side="right", padx=(6, 0))
-
-        self.live_camera_button = tk.Button(self.preview_livecam_header, text="Live Camera", font=("Arial", 10, "bold"), bg="white", fg="black", command=self.on_live_camera)
-        self.live_camera_button.pack(side="right", padx=(12, 0))
 
         self.live_camera_label = tk.Label(self.preview_livecam_frame, bg="#FFFFFF")
         self.live_camera_label.pack(padx=12, pady=(0, 12))

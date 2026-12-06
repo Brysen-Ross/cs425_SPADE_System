@@ -1,4 +1,3 @@
-from pathlib import Path
 from urllib.request import Request, urlopen
 from threading import Thread, Event, Lock
 import cv2
@@ -27,7 +26,7 @@ class HttpSnapshotSource(FrameSource):
         return self._fps
 
     def connect(self) -> bool:
-        if self._thread is None or not self._thread.is_allow():
+        if self._thread is None or not self._thread.is_alive():
             self._stop = Event()
             self._thread = Thread(target=self.capture_frames, args=(self._stop,),daemon=True)
             self._thread.start()
@@ -65,49 +64,3 @@ class HttpSnapshotSource(FrameSource):
         with self._lock:
              self._latest_frame = None
         self._thread = None
-
-
-class VideoFileSource(FrameSource):
-    def __init__(self, path: Path):
-        self.path = Path(path)
-        self._fps = 30.0
-        self._capture = None
-
-    @property
-    def connected(self) -> bool:
-        return self._capture is not None and self._capture.isOpened()
-
-    @property
-    def fps(self) -> float:
-        return self._fps
-
-    def connect(self) -> bool:
-        if self.connected:
-            return True
-        self.disconnect()
-        self._capture = cv2.VideoCapture(str(self.path))
-        if not self.connected:
-            self.disconnect()
-            return False
-        fps = self._capture.get(cv2.CAP_PROP_FPS)
-        self._fps = fps if 0 < fps <= 240 else 30.0
-        return True
-
-    def read(self):
-        if not self.connected:
-            return None
-        success, image = self._capture.read()
-        if not success:
-            self.disconnect()
-            if not self.connect():
-                return None
-            success, image = self._capture.read()
-        if not success:
-            self.disconnect()
-            return None
-        return Frame(image)
-
-    def disconnect(self) -> None:
-        if self._capture is not None:
-            self._capture.release()
-            self._capture = None

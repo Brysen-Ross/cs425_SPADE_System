@@ -116,7 +116,7 @@ class SPADEApp(tk.Tk):
                     elif self.failure_paused_confirmed and status.state.lower() in ("printing", "cancelled", "standby", "busy"):
                         self.failure_active = False
                         self.failure_paused_confirmed = False
-                    self.status_panel.update_printer_status(self.printer_connected, status.state)
+                self.status_panel.update_printer_status(self.printer_connected, status.state)
             except Exception as error:
                 self.printer_connected = False
                 self.printer_printing = False
@@ -137,12 +137,18 @@ class SPADEApp(tk.Tk):
         if self.monitor.is_live_camera:
             if not self.monitor.connected:
                 self.monitor.connect()
-            self.camera_connected = self.monitor.connected
+        else:
+            self.camera_connected = False
+
         self.status_panel.update_camera_status(self.camera_connected)
+
         if hasattr(self, "setup_view") and self.setup_view.winfo_exists():
             self.setup_view.update_camera_status(self.camera_connected)
-            self.setup_view.update_connection_warning(self.printer_connected, self.camera_connected)
-        self.after(3000, self.update_camera_status)
+            self.setup_view.update_connection_warning(
+                self.printer_connected, self.camera_connected
+            )
+
+        self.after(250, self.update_camera_status)
     
     def update_live_camera_preview(self):
         if self.pause_future is not None and self.pause_future.done():
@@ -160,7 +166,8 @@ class SPADEApp(tk.Tk):
             preview = Preview()
 
         self.status_panel.update_camera_preview(preview)
-
+        if self.monitor.is_live_camera:
+            self.camera_connected = preview.frame is not None
         if self.monitor.is_live_camera and self.monitor.fresh_analysis and preview.analysis is not None:
             spaghetti_detected = any("spaghetti" in detection.label.lower() for detection in preview.analysis.detections)
 

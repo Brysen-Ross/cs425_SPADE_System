@@ -1,3 +1,5 @@
+# Recorder for the SPADE UI
+# Captures screen and saves as a MP4 video file
 from pathlib import Path
 from datetime import datetime
 from threading import Thread, Event
@@ -11,15 +13,14 @@ class WindowRecorder:
     def __init__(self, output_folder, fps=10):
         self.output_folder = Path(output_folder)
         self.output_folder.mkdir(parents=True, exist_ok=True)
-
         self.fps = fps
         self.stop_event = Event()
         self.thread = None
         self.writer = None
         self.output_path = None
-
         self.region = None
 
+    # Starts recording and generates a new output file with a timestamped filename in the specified output folder. The recording will capture the specified region of the screen at the defined frames per second (fps). If a recording is already in progress, this method will not start a new one.
     def start(self, region):
         if self.thread is not None:
             return
@@ -32,6 +33,7 @@ class WindowRecorder:
         self.thread = Thread(target=self._record_loop, daemon=True)
         self.thread.start()
 
+    # Continously captures screenshots and writes frams to an MP4 video file until recording is stopped
     def _record_loop(self):
         frame_delay = 1 / self.fps
 
@@ -66,6 +68,7 @@ class WindowRecorder:
             self.writer.release()
             self.writer = None
 
+    # Stops the recording and releases the video writer.
     def stop(self):
         if self.thread is None:
             return

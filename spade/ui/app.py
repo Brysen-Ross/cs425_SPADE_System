@@ -1,3 +1,6 @@
+# Main application interface for SPADE.
+# Manages the GUI layout, printer controls, live camera moniroting, automatic failure response, and screen recording
+
 import tkinter as tk
 from pathlib import Path
 from spade.ui.status_panel import StatusPanel
@@ -97,6 +100,7 @@ class SPADEApp(tk.Tk):
         self.setup_view.update_camera_status(self.camera_connected)
         self.setup_view.update_connection_warning(self.printer_connected, self.camera_connected)
 
+    # Retrieves printer info and updates the GUI. Also clears the failure state after resuming a print
     def update_printer_status(self):
         if self.printer_future is not None and self.printer_future.done():
             try:
@@ -127,6 +131,7 @@ class SPADEApp(tk.Tk):
 
         self.after(3000, self.update_printer_status)
 
+    # Monitors the camera connection and updates the connection variables
     def update_camera_status(self):
         if not self.monitor.connected:
             self.monitor.connect()
@@ -135,7 +140,8 @@ class SPADEApp(tk.Tk):
             self.setup_view.update_camera_status(self.camera_connected)
             self.setup_view.update_connection_warning(self.printer_connected, self.camera_connected)
         self.after(250, self.update_camera_status)
-    
+
+    # Updates the live camera feed and processes completed model predictions. When a failure is detected, sends a pause request to the machine
     def update_live_camera_preview(self):
         if self.pause_future is not None and self.pause_future.done():
             try:
@@ -181,7 +187,8 @@ class SPADEApp(tk.Tk):
             "width": self.winfo_screenwidth(),
             "height": self.winfo_screenheight(),
         }
-    
+
+    # Starts recording the application as a whole
     def start_recording(self):
         try:
             self.recorder = WindowRecorder(self.recordings_folder, fps=30)
@@ -190,6 +197,7 @@ class SPADEApp(tk.Tk):
         except Exception as error:
             print(f"UI recording failed to start: {error}")
 
+    # Saves the recording. shuts down background workers, and closes the app
     def close_application(self):
         try:
             if self.recorder is not None:

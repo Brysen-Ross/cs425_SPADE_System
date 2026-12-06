@@ -1,3 +1,6 @@
+# Displays printer, camera, and monitoring statuses within the SPADE UI
+# Renders the live camera feed with mode-generated detection bounding boxes
+
 import tkinter as tk
 import cv2
 from PIL import Image, ImageTk
@@ -54,6 +57,7 @@ class StatusPanel(tk.Frame):
         self.live_camera_label = tk.Label(self.preview_livecam_frame, bg="#FFFFFF")
         self.live_camera_label.pack(padx=12, pady=(0, 12))
 
+    # Updates the printer status label based on the connection and state of the printer
     def update_printer_status(self, connected, state="standby"):
         if not connected:
             text = "Not Connected"
@@ -74,12 +78,14 @@ class StatusPanel(tk.Frame):
             fg=color
         )
 
+    # Updates the camera status label based on the connection status of the camera
     def update_camera_status(self, connected):
         if connected:
             self.system_camera_status.config(text="● Connected", fg="#16803C")
         else:
             self.system_camera_status.config(text="● Not Connected", fg="#B7791F")
 
+    # Displays the latest camera frame with failure detection labels, confidence scores, and bounding boxes if available
     def update_camera_preview(self, preview: Preview):
         if preview.frame is None:
             self.live_camera_label.config(image="")

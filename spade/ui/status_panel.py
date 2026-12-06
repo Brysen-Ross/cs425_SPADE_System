@@ -92,7 +92,7 @@ class StatusPanel(tk.Frame):
                 )
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         image = Image.fromarray(frame)
-        image = image.resize((900, 675), Image.Resampling.LANCZOS)
+        image = image.resize((900, 675), Image.Resampling.BILINEAR)
         photo = ImageTk.PhotoImage(image)
         self.live_camera_label.config(image=photo)
         self.live_camera_label.image = photo

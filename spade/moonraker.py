@@ -51,4 +51,47 @@ class Moonraker:
                 nozzle_temperature=0.0,
                 bed_temperature=0.0,
                 progress=0.0)
-            
+
+    def home_printer(self):
+        request = urllib.request.Request(
+            f"{self.base_url}/printer/gcode/script",
+            data=json.dumps({"script": "G28"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=60) as response:
+            print(response.read().decode())
+
+    def pause_print(self):
+        request = urllib.request.Request(
+            f"{self.base_url}/printer/print/pause",
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            print(response.read().decode())
+
+    def beep(self):
+        request = urllib.request.Request(
+            f"{self.base_url}/printer/gcode/script",
+            data=json.dumps({"script": "M300 S1000 P500"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            print(response.read().decode())
+
+    def resume_print(self):
+        request = urllib.request.Request(
+            f"{self.base_url}/printer/print/resume",
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            print(response.read().decode())
+
+    def stop_print(self):
+        request = urllib.request.Request(
+            f"{self.base_url}/printer/print/cancel",
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            print(response.read().decode())

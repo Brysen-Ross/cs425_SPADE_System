@@ -1,6 +1,6 @@
 from pathlib import Path
 from urllib.request import Request, urlopen
-
+from threading import Thread, Event, Lock
 import cv2
 import numpy as np
 
@@ -11,34 +11,60 @@ from .models import Frame
 class HttpSnapshotSource(FrameSource):
     def __init__(self, url: str):
         self.url = url
-        self._connected = False
         self._fps = 30.0
+        self._latest_frame = None
+        self._thread = None
+        self._stop = Event()
+        self._lock = Lock()
 
     @property
     def connected(self) -> bool:
-        return self._connected
+        with self._lock:
+            return self._latest_frame is not None
 
     @property
     def fps(self) -> float:
         return self._fps
 
     def connect(self) -> bool:
-        return self.read() is not None
+        if self._thread is None or not self._thread.is_allow():
+            self._stop = Event()
+            self._thread = Thread(target=self.capture_frames, args=(self._stop,),daemon=True)
+            self._thread.start()
+        return self.connected
+
+    def capture_frames(self, stop):
+        while not stop.is_set():
+            frame = None
+
+            try:
+                request = Request(self.url, headers={"Cache-Control": "no-cache"})
+                with urlopen(request, timeout=2) as response:
+                    data = np.frombuffer(response.read(), dtype=np.uint8)
+
+                image = cv2.imdecode(data, cv2.IMREAD_COLOR)
+
+                if image is not None:
+                    frame = Frame(image)
+
+            except (OSError, ValueError, cv2.error):
+                pass
+
+            with self._lock:
+                if not stop.is_set():
+                    self._latest_frame = frame
+
+            stop.wait(0.01 if frame is not None else 0.5)
 
     def read(self):
-        try:
-            request = Request(self.url, headers={"Cache-Control": "no-cache"})
-            with urlopen(request, timeout=2) as response:
-                data = np.frombuffer(response.read(), dtype=np.uint8)
-            image = cv2.imdecode(data, cv2.IMREAD_COLOR)
-            self._connected = image is not None
-            return Frame(image) if image is not None else None
-        except (OSError, ValueError, cv2.error):
-            self._connected = False
-            return None
+        with self._lock:
+            return self._latest_frame
 
     def disconnect(self) -> None:
-        self._connected = False
+        self._stop.set() 
+        with self._lock:
+             self._latest_frame = None
+        self._thread = None
 
 
 class VideoFileSource(FrameSource):

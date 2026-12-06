@@ -62,11 +62,25 @@ class StatusPanel(tk.Frame):
         self.live_camera_label = tk.Label(self.preview_livecam_frame, bg="#FFFFFF")
         self.live_camera_label.pack(padx=12, pady=(0, 12))
 
-    def update_printer_status(self, connected):
-        if connected:
-            self.system_printer_status.config(text="● Connected", fg="#16803C")
+    def update_printer_status(self, connected, state="standby"):
+        if not connected:
+            text = "Not Connected"
+            color = "#B7791F"
         else:
-            self.system_printer_status.config(text="● Not Connected", fg="#B7791F")
+            text = state.capitalize()
+            if state.lower() == "standby":
+                text = "Idle"
+            if state.lower() in ("standby", "printing", "complete"):
+                color = "#16803C"
+            elif state.lower() in ("paused", "busy"):
+                color = "#B7791F"
+            else:
+                color = "#DC2626"
+
+        self.system_printer_status.config(
+            text=f"● {text}",
+            fg=color
+        )
 
     def update_camera_status(self, connected):
         if connected:

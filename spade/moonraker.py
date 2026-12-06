@@ -25,14 +25,18 @@ class Moonraker:
             return False
 
     def get_status(self):
-        url = f"{self.base_url}/printer/objects/query?print_stats&extruder&heater_bed&virtual_sdcard"
-
+        url = f"{self.base_url}/printer/objects/query?print_stats&extruder&heater_bed&virtual_sdcard&pause_resume"
         try:
             with urllib.request.urlopen(url, timeout=5) as response:
                 data = json.load(response)
             status = data["result"]["status"]
 
             printer_state = status["print_stats"]["state"]
+            print_duration = status["print_stats"]["print_duration"]
+            if status["pause_resume"]["is_paused"]:
+                printer_state = "paused"
+            elif printer_state == "printing" and print_duration == 0:
+                printer_state = "busy"
             nozzle_temp = status["extruder"]["temperature"]
             bed_temp = status["heater_bed"]["temperature"]
             progress = status["virtual_sdcard"]["progress"]

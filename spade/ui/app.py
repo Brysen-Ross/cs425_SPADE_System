@@ -12,7 +12,10 @@ class SPADEApp(tk.Tk):
         super().__init__()
         self.printer_executor = ThreadPoolExecutor(max_workers=1)
         self.printer_future = None
+        self.printer_printing = False
         self.pause_future = None
+        self.failure_active = False
+        self.failure_paused_confirmed = False
         self.tk.call('tk', 'scaling', 1.5)
         self.printer = printer
         self.monitor = monitor
@@ -30,9 +33,9 @@ class SPADEApp(tk.Tk):
         self.show_setup()
         self.protocol("WM_DELETE_WINDOW", self.close_application)
         self.after(800, self.start_recording)
-        self.after(1000, self.update_printer_status)
-        self.after(1000, self.update_camera_status)
-        self.after(1100, self.update_live_camera_preview)
+        self.after(0, self.update_printer_status)
+        self.after(0, self.update_camera_status)
+        self.after(16, self.update_live_camera_preview)
         
     def create_header(self):
         header = tk.Frame(self, bg="#1D405F", height=60)
@@ -106,7 +109,14 @@ class SPADEApp(tk.Tk):
                 if self.monitor.is_live_camera:
                     self.printer_connected = status.connected
                     self.printer_printing = status.connected and status.state.lower() == "printing"
-                    self.status_panel.update_printer_status(self.printer_connected)
+                if self.failure_active and status.connected:
+                    if status.state.lower() == "paused":
+                        self.failure_paused_confirmed = True
+
+                    elif self.failure_paused_confirmed and status.state.lower() in ("printing", "cancelled", "standby", "busy"):
+                        self.failure_active = False
+                        self.failure_paused_confirmed = False
+                    self.status_panel.update_printer_status(self.printer_connected, status.state)
             except Exception as error:
                 self.printer_connected = False
                 self.printer_printing = False
@@ -155,18 +165,19 @@ class SPADEApp(tk.Tk):
             spaghetti_detected = any("spaghetti" in detection.label.lower() for detection in preview.analysis.detections)
 
             if spaghetti_detected:
-                print(f"Connected: {self.printer_connected} | Printing: {self.printer_printing} | Pause sent: {self.failure_pause_sent} | Pause pending: {self.pause_future is not None}")
-                if not self.failure_pause_sent and self.printer_connected and self.pause_future is None:
+               # print(f"Connected: {self.printer_connected} | Printing: {self.printer_printing} | Pause sent: {self.failure_pause_sent} | Pause pending: {self.pause_future is not None}")
+                if not self.failure_active and not self.failure_pause_sent and self.printer_connected and self.pause_future is None:
                     self.failure_pause_sent = True
                     self.pause_future = self.printer_executor.submit(self.printer.pause_print)
+                    self.failure_active = True
                     print("SPADE: Spaghetti failure detected - pause queued.")
             else:
                 self.failure_pause_sent = False
 
-        if preview.analysis is not None and preview.analysis.detections:
+        if self.failure_active:
             self.resume_video_button.config(state="disabled")
             self.status_panel.system_monitoring_status.config(
-                text="● Failure Detected",
+                text="● Spaghetti Failure Detected",
                 fg="#DC2626")
         elif preview.error:
             self.resume_video_button.config(state="disabled")
@@ -183,9 +194,12 @@ class SPADEApp(tk.Tk):
         self.after(16, self.update_live_camera_preview)
 
     def get_window_region(self):
-        self.update_idletasks()
-        return {"left": self.winfo_rootx(), "top": self.winfo_rooty(), "width": self.winfo_width(), "height": self.winfo_height(),}
-
+        return {
+            "left": 0,
+            "top": 0,
+            "width": self.winfo_screenwidth(),
+            "height": self.winfo_screenheight(),
+        }
     def start_recording(self):
         try:
             self.recorder = WindowRecorder(self.recordings_folder, fps=30)

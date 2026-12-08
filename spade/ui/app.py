@@ -173,7 +173,7 @@ class SPADEApp(tk.Tk):
                 text="● Analysis Unavailable",
                 fg="#B7791F")
         else:
-            active = self.printer_connected and self.camera.connected
+            active = self.printer_connected and self.camera_connected
             self.status_panel.system_monitoring_status.config(
                 text="● Active" if active else "● Not Active",
                 fg="#16803C" if active else "#B7791F")

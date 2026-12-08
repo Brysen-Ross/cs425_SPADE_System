@@ -1,13 +1,14 @@
+# Displays printer, camera, and monitoring statuses within the SPADE UI
+# Renders the live camera feed with mode-generated detection bounding boxes
+
 import tkinter as tk
 import cv2
 from PIL import Image, ImageTk
 from spade.monitoring.api import Preview
 
 class StatusPanel(tk.Frame):
-    def __init__(self, parent, on_live_camera, on_recorded_video):
+    def __init__(self, parent):
         super().__init__(parent, bg="#FAFAFA", width=220)
-        self.on_live_camera = on_live_camera
-        self.on_recorded_video = on_recorded_video
         self.create_widgets()
 
     def create_widgets(self):
@@ -53,27 +54,38 @@ class StatusPanel(tk.Frame):
         self.preview_livecam_title = tk.Label(self.preview_livecam_header, text="Live Camera Feed", bg="#FFFFFF", fg="#1D344A", font=("Arial", 14, "bold"))
         self.preview_livecam_title.pack(side="left")
 
-        self.recorded_video_button = tk.Button(self.preview_livecam_header, text="Recorded Video", font=("Arial", 10, "bold"), bg="#0080FE", fg="white", command=self.on_recorded_video)
-        self.recorded_video_button.pack(side="right", padx=(6, 0))
-
-        self.live_camera_button = tk.Button(self.preview_livecam_header, text="Live Camera", font=("Arial", 10, "bold"), bg="white", fg="black", command=self.on_live_camera)
-        self.live_camera_button.pack(side="right", padx=(12, 0))
-
         self.live_camera_label = tk.Label(self.preview_livecam_frame, bg="#FFFFFF")
         self.live_camera_label.pack(padx=12, pady=(0, 12))
 
-    def update_printer_status(self, connected):
-        if connected:
-            self.system_printer_status.config(text="● Connected", fg="#16803C")
+    # Updates the printer status label based on the connection and state of the printer
+    def update_printer_status(self, connected, state="standby"):
+        if not connected:
+            text = "Not Connected"
+            color = "#B7791F"
         else:
-            self.system_printer_status.config(text="● Not Connected", fg="#B7791F")
+            text = state.capitalize()
+            if state.lower() == "standby":
+                text = "Idle"
+            if state.lower() in ("standby", "printing", "complete"):
+                color = "#16803C"
+            elif state.lower() in ("paused", "busy"):
+                color = "#B7791F"
+            else:
+                color = "#DC2626"
 
+        self.system_printer_status.config(
+            text=f"● {text}",
+            fg=color
+        )
+
+    # Updates the camera status label based on the connection status of the camera
     def update_camera_status(self, connected):
         if connected:
             self.system_camera_status.config(text="● Connected", fg="#16803C")
         else:
             self.system_camera_status.config(text="● Not Connected", fg="#B7791F")
 
+    # Displays the latest camera frame with failure detection labels, confidence scores, and bounding boxes if available
     def update_camera_preview(self, preview: Preview):
         if preview.frame is None:
             self.live_camera_label.config(image="")
@@ -92,7 +104,7 @@ class StatusPanel(tk.Frame):
                 )
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         image = Image.fromarray(frame)
-        image = image.resize((900, 675), Image.Resampling.LANCZOS)
+        image = image.resize((900, 675), Image.Resampling.BILINEAR)
         photo = ImageTk.PhotoImage(image)
         self.live_camera_label.config(image=photo)
         self.live_camera_label.image = photo

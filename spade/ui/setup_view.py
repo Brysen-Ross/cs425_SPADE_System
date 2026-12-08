@@ -1,5 +1,7 @@
-import tkinter as tk
+# Provides the setup view for the SPADE UI
+# Displays printer and camera connection statuses, along with a warning if both devices are not connected
 
+import tkinter as tk
 
 class SetupView(tk.Frame):
     def __init__(self, parent):
@@ -40,6 +42,7 @@ class SetupView(tk.Frame):
 
         self.continue_to_monitor_button = tk.Button(self, text="Continue to Monitor", bg="#0080FE", fg="white", font=("Arial", 12, "bold"))
 
+    # Updates the printer connection status and corresponding background colors
     def update_printer_status(self, connected):
         if not connected:
             self.printer_frame.config(bg="#FFFFFF", highlightbackground="#D1D5DB")
@@ -50,6 +53,7 @@ class SetupView(tk.Frame):
             self.connect_printer_title.config(bg="#D0F0C0")
             self.printer_status_label.config(text="Connected", bg="#D0F0C0", fg="#16803C")
 
+    # Updates the camera connection status and corresponding background colors.
     def update_camera_status(self, connected):
         if not connected:
             self.camera_frame.config(bg="#FFFFFF", highlightbackground="#D1D5DB")
@@ -60,6 +64,7 @@ class SetupView(tk.Frame):
             self.connect_camera_title.config(bg="#D0F0C0")
             self.camera_status_label.config(text="Connected", bg="#D0F0C0", fg="#16803C")
 
+    # Displays the connection warning until both devices are connected.
     def update_connection_warning(self, printer_connected, camera_connected):
         if printer_connected and camera_connected:
             self.both_not_connected_frame.pack_forget()

@@ -63,6 +63,8 @@ class RFDETRDetector(Detector):
                 class_id = int(result.class_id[index])
                 if class_id == len(self._model.class_names):
                     continue
+                if "spaghetti" not in self._model.class_names[class_id].lower():
+                    continue
                 detection = Detection(
                     class_id=class_id,
                     label=self._model.class_names[class_id],
